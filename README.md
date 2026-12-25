@@ -58,7 +58,7 @@ Four sites open (Wikipedia, The Verge, YouTube, CNN), one computer, a new Brave 
 | System | Files | State |
 |---|---|---|
 | Windows 10 / 11 (x64) | [`Risha-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-windows-x64.exe) · [`Risha-Trial-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-Trial-windows-x64.exe) | Tested |
-| macOS (Apple Silicon, Intel) | [`Risha-macos.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos.zip) | Built and started automatically, not yet used by a person |
+| macOS (Apple Silicon, Intel) | [`Risha-macos.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos.zip) | On Intel: built and started automatically. On Apple Silicon: built, not yet started. Not yet used by a person |
 | Linux (x64) | [`Risha-linux-x64.tar.gz`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-linux-x64.tar.gz) | Built and started automatically, not yet used by a person |
 
 The files are not signed with a paid certificate, so Windows SmartScreen and macOS will ask before the first start. On macOS, allow it under *System Settings → Privacy & Security*. On Linux you need WebKitGTK 4.1.
@@ -70,7 +70,7 @@ The files are not signed with a paid certificate, so Windows SmartScreen and mac
 - It is young. Keep your bank and your most important accounts in the browser you already trust.
 - Open sign-ins (cookies) are not moved from other browsers.
 - Extensions do not update themselves. On macOS they need version 15.4 or newer, and on Linux only the part that changes pages runs.
-- The very first start on macOS and Linux prepares the blocking lists, so the first page waits several seconds. The trial keeps nothing, so there it happens at every start.
+- The very first start on macOS and Linux prepares the blocking lists, so the first page waits about ten seconds. The trial keeps nothing, so there it happens at every start.
 - The window, the tabs and the blocking are Rust. The page engine and its JavaScript are those of your system.
 
 <p align="center"><img src="docs/images/line-pearl.webp" width="100%" alt=""></p>

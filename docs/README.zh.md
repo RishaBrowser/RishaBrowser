@@ -58,7 +58,7 @@
 | 系统 | 文件 | 状态 |
 |---|---|---|
 | Windows 10 / 11 (x64) | [`Risha-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-windows-x64.exe) · [`Risha-Trial-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-Trial-windows-x64.exe) | 已测试 |
-| macOS (Apple Silicon, Intel) | [`Risha-macos.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos.zip) | 已通过自动构建和启动检查，尚无人实际使用 |
+| macOS (Apple Silicon, Intel) | [`Risha-macos.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos.zip) | Intel：已通过自动构建和启动检查。Apple Silicon：已构建，尚未启动过。尚无人实际使用 |
 | Linux (x64) | [`Risha-linux-x64.tar.gz`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-linux-x64.tar.gz) | 已通过自动构建和启动检查，尚无人实际使用 |
 
 这些文件没有付费证书签名，因此 Windows SmartScreen 和 macOS 会在首次启动前询问。在 macOS 上，请在*系统设置 → 隐私与安全性*中允许。Linux 需要 WebKitGTK 4.1。
@@ -70,7 +70,7 @@
 - 它还很年轻。网银和最重要的账号请继续使用您信任的浏览器。
 - 不会从其他浏览器迁移已登录的会话（Cookie）。
 - 扩展不会自动更新。在 macOS 上需要 15.4 或更高版本；在 Linux 上只有修改网页的部分可以运行。
-- 在 macOS 和 Linux 上，首次启动需要准备拦截列表，因此第一个网页要等待几秒钟。试用版不保存任何内容，所以每次启动都会如此。
+- 在 macOS 和 Linux 上，首次启动需要准备拦截列表，因此第一个网页要等待约十秒。试用版不保存任何内容，所以每次启动都会如此。
 - 窗口、标签页和屏蔽功能由 Rust 编写，网页引擎及其 JavaScript 则来自您的系统。
 
 <p align="center"><img src="images/line-pearl.webp" width="100%" alt=""></p>
