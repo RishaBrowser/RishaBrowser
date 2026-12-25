@@ -8,9 +8,11 @@ use crate::{
     store::host,
 };
 use std::{
+    borrow::Cow,
     cell::{Cell, OnceCell, RefCell},
     collections::HashSet,
     fs,
+    hash::{DefaultHasher, Hash, Hasher},
     path::Path,
     rc::Rc,
 };
@@ -30,15 +32,21 @@ struct Loaded {
 
 thread_local!(static LOADED: RefCell<Loaded> = RefCell::default());
 
-/// Compiles the saved lists, or the built-in ones. Pages wait for this before their first load.
+/// Gets the saved lists ready, or the built-in ones. Pages wait for this before their first load.
+/// Compiling takes many seconds, so the result is kept and only made again when its list has changed.
 pub fn prepare(data: &Path, report: impl Fn(String) + Clone + 'static) {
     LOADED.with_borrow_mut(|l| l.pending += LISTS.len());
     for (i, (name, built_in)) in LISTS.into_iter().enumerate() {
-        let saved = fs::read_to_string(data.join(name)).ok();
+        let list = fs::read_to_string(data.join(name)).map_or(Cow::Borrowed(built_in), Cow::Owned);
+        let mut hash = DefaultHasher::new();
+        list.hash(&mut hash);
+        let hash = hash.finish().to_string();
         let report = report.clone();
         let folder = data.join("rules");
         let _ = fs::create_dir_all(&folder);
-        platform::compile(&folder, name, saved.as_deref().unwrap_or(built_in), move |result| {
+        let made_from = folder.join(format!("{name}.made-from"));
+        let kept = fs::read_to_string(&made_from).is_ok_and(|h| h == hash);
+        let ready = Rc::new(move |result: Result<Rules, String>| {
             let waiting = LOADED.with_borrow_mut(|l| {
                 match result {
                     Ok(rules) => l.rules[i] = Some(rules),
@@ -49,6 +57,21 @@ pub fn prepare(data: &Path, report: impl Fn(String) + Clone + 'static) {
             });
             waiting.into_iter().for_each(|load| load());
         });
+        let (done, place) = (ready.clone(), folder.clone());
+        let make = move || {
+            let (done, made_from, hash) = (done.clone(), made_from.clone(), hash.clone());
+            platform::rules(&place, name, Some(&list), move |result| {
+                if result.is_ok() {
+                    let _ = fs::write(&made_from, &hash);
+                }
+                done(result);
+            });
+        };
+        if kept {
+            platform::rules(&folder, name, None, move |result| if result.is_ok() { ready(result) } else { make() });
+        } else {
+            make();
+        }
     }
 }
 

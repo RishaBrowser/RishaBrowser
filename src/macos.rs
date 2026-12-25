@@ -318,7 +318,8 @@ pub fn remove_rules(manager: &Manager, rules: &Rules) {
     unsafe { manager.removeContentRuleList(rules) };
 }
 
-pub fn compile(folder: &Path, name: &str, json: &str, done: impl Fn(Result<Rules, String>) + 'static) {
+/// Compiles a list and keeps the result in `folder`, or reads back the kept one when there is no `json`.
+pub fn rules(folder: &Path, name: &str, json: Option<&str>, done: impl Fn(Result<Rules, String>) + 'static) {
     let mtm = MainThreadMarker::new().expect("main thread");
     let folder = NSURL::fileURLWithPath(&NSString::from_str(&folder.to_string_lossy()));
     let Some(store) = (unsafe { WKContentRuleListStore::storeWithURL(Some(&folder), mtm) }) else {
@@ -328,13 +329,17 @@ pub fn compile(folder: &Path, name: &str, json: &str, done: impl Fn(Result<Rules
         let reason = || unsafe { error.as_ref() }.map(|e| e.localizedDescription().to_string()).unwrap_or_default();
         done(unsafe { Retained::retain(list) }.ok_or_else(reason));
     });
-    unsafe {
-        store.compileContentRuleListForIdentifier_encodedContentRuleList_completionHandler(
-            Some(&NSString::from_str(name)),
-            Some(&NSString::from_str(json)),
-            Some(&block),
-        )
-    };
+    let name = NSString::from_str(name);
+    match json {
+        Some(json) => unsafe {
+            store.compileContentRuleListForIdentifier_encodedContentRuleList_completionHandler(
+                Some(&name),
+                Some(&NSString::from_str(json)),
+                Some(&block),
+            )
+        },
+        None => unsafe { store.lookUpContentRuleListForIdentifier_completionHandler(Some(&name), Some(&block)) },
+    }
 }
 
 /// Full-screen video gets a window of its own from macOS.

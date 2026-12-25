@@ -17,8 +17,8 @@ const until = async (f, ms = 12000) => {
 };
 
 class Page {
-  static async find(match) {
-    const target = await until(async () => (await (await fetch(`http://127.0.0.1:${DEBUG}/json`)).json()).find(t => t.type === 'page' && match(t)));
+  static async find(match, ms) {
+    const target = await until(async () => (await (await fetch(`http://127.0.0.1:${DEBUG}/json`)).json()).find(t => t.type === 'page' && match(t)), ms);
     if (!target) throw new Error('page not found: ' + match);
     const page = new Page();
     page.waiting = new Map(); page.n = 0;
@@ -66,7 +66,10 @@ const exited = new Promise(r => app.on('exit', r));
 const folder = join(tmpdir(), `risha-trial-${app.pid}`);
 const started = Date.now();
 try {
-  const ui = await Page.find(t => !t.url.startsWith('http'));
+  // The first start on a new computer takes many seconds, while Windows scans the file.
+  const ui = await Page.find(t => !t.url.startsWith('http'), 60000).catch(async e => {
+    console.log('ended:', app.exitCode, 'pages:', await fetch(`http://127.0.0.1:${DEBUG}/json`).then(a => a.text()).catch(String)); throw e;
+  });
   await until(() => ui.eval('!!S'));
   console.log('interface ready after', Date.now() - started, 'ms');
   const state = () => ui.eval('S');

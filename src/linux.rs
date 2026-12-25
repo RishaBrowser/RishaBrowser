@@ -167,18 +167,24 @@ pub fn remove_rules(manager: &Manager, rules: &Rules) {
     unsafe { ffi::webkit_user_content_manager_remove_filter(manager.as_ptr(), rules.0) };
 }
 
-type Done = Box<dyn Fn(Result<Rules, String>)>;
+type Finish = unsafe extern "C" fn(
+    *mut ffi::WebKitUserContentFilterStore,
+    *mut gio::ffi::GAsyncResult,
+    *mut *mut glib::ffi::GError,
+) -> *mut ffi::WebKitUserContentFilter;
+type Done = (Finish, Box<dyn Fn(Result<Rules, String>)>);
 
-pub fn compile(folder: &Path, name: &str, json: &str, done: impl Fn(Result<Rules, String>) + 'static) {
-    unsafe extern "C" fn saved(
+/// Compiles a list and keeps the result in `folder`, or reads back the kept one when there is no `json`.
+pub fn rules(folder: &Path, name: &str, json: Option<&str>, done: impl Fn(Result<Rules, String>) + 'static) {
+    unsafe extern "C" fn finished(
         store: *mut glib::gobject_ffi::GObject,
         result: *mut gio::ffi::GAsyncResult,
         done: glib::ffi::gpointer,
     ) {
         unsafe {
-            let done = Box::from_raw(done as *mut Done);
+            let (finish, done) = *Box::from_raw(done as *mut Done);
             let mut error = std::ptr::null_mut();
-            let filter = ffi::webkit_user_content_filter_store_save_finish(store.cast(), result, &mut error);
+            let filter = finish(store.cast(), result, &mut error);
             done(if filter.is_null() {
                 let error: glib::Error = glib::translate::from_glib_full(error);
                 Err(error.to_string())
@@ -190,17 +196,24 @@ pub fn compile(folder: &Path, name: &str, json: &str, done: impl Fn(Result<Rules
     }
     let folder = CString::new(folder.as_os_str().as_bytes()).expect("path");
     let name = CString::new(name).expect("name");
-    let json = glib::Bytes::from(json.as_bytes());
-    let done: *mut Done = Box::into_raw(Box::new(Box::new(done)));
+    let finish: Finish = match json {
+        Some(_) => ffi::webkit_user_content_filter_store_save_finish,
+        None => ffi::webkit_user_content_filter_store_load_finish,
+    };
+    let done: *mut Done = Box::into_raw(Box::new((finish, Box::new(done))));
     unsafe {
         let store = ffi::webkit_user_content_filter_store_new(folder.as_ptr());
+        let Some(json) = json else {
+            return ffi::webkit_user_content_filter_store_load(store, name.as_ptr(), std::ptr::null_mut(), Some(finished), done.cast());
+        };
+        let json = glib::Bytes::from(json.as_bytes());
         let source = glib::translate::ToGlibPtr::to_glib_none(&json).0;
         ffi::webkit_user_content_filter_store_save(
             store,
             name.as_ptr(),
             source,
             std::ptr::null_mut(),
-            Some(saved),
+            Some(finished),
             done.cast(),
         );
     }

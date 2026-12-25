@@ -40,11 +40,13 @@ jobs:
           sh tools/macos.sh bin/risha-trial "out/Risha Trial.app"
           ditto -c -k out files/Risha-macos-arm64.zip
           node tools/smoke.mjs "out/Risha Trial.app/Contents/MacOS/risha" pictures "screencapture -x"
+          node tools/smoke.mjs "out/Risha.app/Contents/MacOS/risha" --again
       - name: Pack for Linux and check in the real engine
         if: runner.os == 'Linux'
         run: |
           tar -czf files/Risha-linux-x64.tar.gz -C bin risha risha-trial -C .. LICENSE THIRD-PARTY.md
           xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha-trial pictures "import -window root"
+          xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha --again
       - uses: actions/upload-artifact@v4
         if: always()
         with:
