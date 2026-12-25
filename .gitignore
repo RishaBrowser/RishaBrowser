@@ -1,0 +1,3 @@
+/target
+/lists/*.txt
+!/lists/sources.txt

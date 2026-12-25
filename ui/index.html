@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https: data:; font-src data:">
+<title>Risha</title>
+<style>
+/* Registered as colours so that a change of theme fades instead of jumping; everything else is mixed from them. */
+@property --tip { syntax: "<color>"; inherits: true; initial-value: #D9D7D1; }
+@property --mid { syntax: "<color>"; inherits: true; initial-value: #8E8A80; }
+@property --base { syntax: "<color>"; inherits: true; initial-value: #4A473F; }
+.live { transition: --tip .8s ease, --mid .8s ease, --base .8s ease; }
+:root {
+  --ink: color-mix(in oklab, var(--tip) 88%, #fff);
+  --soft: color-mix(in oklab, var(--mid) 78%, var(--tip));
+  --back: color-mix(in oklab, var(--base) 26%, #0d0d10);
+  --strip: color-mix(in oklab, var(--base) 16%, #08080a);
+  --glass: linear-gradient(180deg, color-mix(in oklab, var(--tip) 13%, transparent), color-mix(in oklab, var(--mid) 7%, transparent));
+  --edge: color-mix(in oklab, var(--tip) 20%, transparent);
+  --shine: inset 0 1px 0 color-mix(in oklab, var(--tip) 26%, transparent);
+  --w1: color-mix(in oklab, var(--tip) 84%, #101013);
+  --w2: color-mix(in oklab, var(--mid) 80%, #0e0e11);
+  --w3: color-mix(in oklab, var(--base) 82%, #0b0b0e);
+  --w4: color-mix(in oklab, var(--base) 30%, #08080a);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+/* Chinese, which it lacks, comes from the system. */
+@font-face { font-family: Baloo; font-weight: 400 800; ascent-override: 118%; descent-override: 53%; src: url(data:font/ttf;base64,/*font*/); }
+body { font: 14px/1.5 Baloo, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--back); user-select: none; cursor: default; }
+button, input, select { font: inherit; color: inherit; border: 0; background: none; outline: 0; }
+button { cursor: default; }
+:focus-visible { outline: 2px solid var(--mid); outline-offset: 1px; }
+#address, #find input { outline: 0; } /* their frames light up instead */
+[hidden] { display: none !important; }
+svg { display: block; }
+.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Tab strip */
+#strip { display: flex; align-items: flex-end; height: 40px; padding-left: 8px; background: var(--strip); }
+#top { position: fixed; inset: 0 0 auto; height: 4px; cursor: n-resize; z-index: 9; }
+.mac #strip { padding-left: 80px; } .mac #win, .mac #top, .linux #win, .linux #top, .max #top { display: none; }
+#home { align-self: center; padding: 4px; border-radius: 8px; }
+#home svg { width: 22px; height: 22px; }
+#tabs { display: flex; min-width: 0; margin-left: 6px; }
+.tab { display: flex; align-items: center; gap: 8px; width: 210px; min-width: 44px; height: 33px; padding: 0 6px 0 11px; border-radius: 10px 10px 0 0; color: var(--soft); animation: grow .22s var(--ease); transition: color .15s, background .15s; }
+@keyframes grow { from { width: 0; opacity: 0; } }
+.tab:hover { background: color-mix(in oklab, var(--tip) 6%, transparent); }
+.tab[aria-selected=true] { color: var(--ink); background: var(--glass), var(--back); box-shadow: var(--shine); }
+.tab img, .tab .dot { width: 16px; height: 16px; flex: none; border-radius: 4px; }
+.tab .dot svg { width: 16px; height: 16px; }
+.tab.loading .dot, .tab.loading img { animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { opacity: .35; } }
+.tab span { flex: 1; text-align: left; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: var(--soft); flex: none; transition: background .15s, color .15s; }
+.icon:hover:enabled { background: color-mix(in oklab, var(--tip) 11%, transparent); color: var(--ink); }
+.icon:disabled { opacity: .35; }
+.icon.on { color: var(--ink); }
+.tab .icon { width: 22px; height: 22px; border-radius: 6px; } .tab .icon .i { width: 11px; height: 11px; }
+#add { margin: 0 4px 1px; }
+#drag { flex: 1; align-self: stretch; min-width: 40px; }
+#win { display: flex; align-self: flex-start; }
+#win button { width: 46px; height: 34px; display: grid; place-items: center; color: var(--soft); }
+#win .i { width: 11px; height: 11px; stroke-width: 1.3; }
+#win button:hover { background: color-mix(in oklab, var(--tip) 11%, transparent); color: var(--ink); }
+#win #close:hover { background: #c42b1c; color: #fff; }
+
+/* Toolbar */
+#bar { display: flex; align-items: center; gap: 2px; height: 46px; padding: 0 8px; background: var(--glass), var(--back); border-bottom: 1px solid var(--edge); }
+#omni { flex: 1; display: flex; align-items: center; height: 34px; margin: 0 6px; padding: 0 3px 0 12px; border-radius: 12px; background: color-mix(in oklab, #000 34%, transparent); border: 1px solid transparent; box-shadow: inset 0 1px 2px #0005; transition: border-color .15s; }
+#omni:focus-within { border-color: var(--mid); }
+#lock { color: var(--soft); margin-right: 8px; } #lock .i { width: 13px; height: 13px; }
+#address { flex: 1; min-width: 0; user-select: text; cursor: text; }
+#omni .icon { width: 27px; height: 27px; border-radius: 8px; }
+#star.on .i { fill: currentColor; }
+#shield { width: auto; padding: 0 8px; display: flex; gap: 5px; align-items: center; }
+#shield b { font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+#shield.off { opacity: .55; }
+
+/* Panel under the toolbar */
+#drawer { background: var(--back); border-bottom: 1px solid var(--edge); }
+#drawer:empty { display: none; }
+#drawer > div { max-width: 760px; margin: auto; padding: 10px 14px 12px; }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-radius: 10px; text-align: start; }
+button.row:hover, .row.at { background: color-mix(in oklab, var(--tip) 9%, transparent); }
+.row span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row small { color: var(--soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-inline-start: auto; max-width: 55%; }
+
+/* Built-in pages */
+#page { position: fixed; inset: 86px 0 0; overflow: auto; }
+[data-page=settings] #page { background: color-mix(in oklab, var(--back) 74%, transparent); }
+#page:empty { display: none; }
+#page { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--mid) 55%, transparent) transparent; }
+.center { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 24px 48px; animation: rise .4s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.big svg { width: 148px; height: 148px; }
+.hero { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; } .hero svg:first-child { width: 104px; height: 104px; } .hero svg:last-child { width: 270px; height: 104px; }
+/* The picture is as tall as the line of text beside it. */
+.who { display: flex; align-items: center; gap: .5em; } [dir=rtl] .who { justify-content: flex-end; } .who img, .who svg { width: 1.45em; height: 1.45em; flex: none; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 4px; }
+h2 { font-size: 15px; font-weight: 650; margin-bottom: 2px; }
+p { color: var(--soft); max-width: 52ch; }
+.center > p { text-align: center; margin-bottom: 22px; color: color-mix(in oklab, var(--tip) 80%, var(--mid)); }
+#find { display: flex; width: min(580px, 100%); height: 48px; padding: 0 18px; margin: 14px 0 26px; border-radius: 16px; background: var(--glass), color-mix(in oklab, var(--back) 78%, transparent); border: 1px solid var(--edge); box-shadow: var(--shine), 0 10px 30px #0005; }
+#find:focus-within { border-color: var(--mid); }
+#find input { flex: 1; font-size: 15px; user-select: text; cursor: text; }
+input::placeholder { color: var(--soft); opacity: .75; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 640px; }
+.links button { width: 92px; padding: 10px 6px; border-radius: 12px; font-size: 12px; color: var(--ink); text-shadow: 0 1px 3px #000a; transition: background .15s; }
+.links button:hover { background: color-mix(in oklab, var(--tip) 8%, transparent); color: var(--ink); }
+.links b { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 6px; border-radius: 13px; font-size: 17px; color: var(--ink); background: var(--glass), color-mix(in oklab, var(--back) 72%, transparent); box-shadow: var(--shine); }
+.links span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stats { display: grid; grid-template-columns: 1fr 1fr 1.3fr 1.7fr; gap: 10px; width: min(880px, 100%); margin-top: 26px; }
+@media (max-width: 820px) { .stats { grid-template-columns: 1fr 1fr; } #art .mark { display: none; } }
+.stat { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 12px 16px 14px; border-radius: 16px; background: var(--glass), color-mix(in oklab, var(--back) 78%, transparent); border: 1px solid color-mix(in oklab, var(--tip) 12%, transparent); box-shadow: var(--shine); }
+.stat h2 { font-size: 12px; font-weight: 600; color: color-mix(in oklab, var(--tip) 72%, var(--mid)); display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.stat b { display: block; font-size: 32px; font-weight: 700; line-height: 1.3; }
+.week { display: flex; align-items: flex-end; gap: 4px; height: 46px; margin-top: 8px; }
+.week span { flex: 1; height: 100%; display: flex; align-items: flex-end; } .week i { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--mid); } .week span:last-child i, .week span:hover i { background: var(--tip); }
+.stat ol { list-style: none; padding: 0; margin-top: 6px; font-size: 12px; line-height: 1.65; } .stat li { display: flex; gap: 10px; } .stat li span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } [dir=rtl] .stat li span { text-align: right; }
+.tally { margin-top: 18px; font-size: 12px; }
+.langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 560px; } .langs button { min-width: 150px; height: 52px; font-size: 16px; } .langs [aria-pressed=true] { border-color: var(--tip); background: color-mix(in oklab, var(--tip) 24%, var(--back)); }
+.themes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: min(680px, 100%); }
+@media (max-width: 640px) { .themes { grid-template-columns: repeat(3, 1fr); } }
+.themes button { padding: 10px 2px 12px; border-radius: 16px; border: 1px solid transparent; background: color-mix(in oklab, var(--back) 70%, transparent); transition: transform .2s var(--ease), border-color .2s; }
+.themes button:hover { transform: translateY(-2px); }
+.themes button[aria-pressed=true] { border-color: var(--tip); background: var(--glass), color-mix(in oklab, var(--back) 70%, transparent); }
+.themes svg { width: 70px; height: 70px; margin: auto; }
+.act { min-height: 36px; padding: 0 18px; border-radius: 11px; font-weight: 600; background: var(--glass), color-mix(in oklab, var(--back) 60%, transparent); border: 1px solid var(--edge); box-shadow: var(--shine); transition: background .15s; white-space: nowrap; }
+.act:hover:enabled { background: color-mix(in oklab, var(--tip) 20%, transparent); }
+.act.main { color: #111; background: linear-gradient(180deg, var(--tip), var(--mid)); border: 0; }
+.act.main:hover { background: linear-gradient(180deg, color-mix(in oklab, var(--tip) 85%, #fff), var(--mid)); }
+.act:disabled { opacity: .45; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
+.card { width: min(640px, 100%); padding: 16px 18px; margin-bottom: 12px; border-radius: 16px; background: color-mix(in oklab, var(--strip) 86%, transparent); border: 1px solid color-mix(in oklab, var(--tip) 9%, transparent); }
+.card .line { display: flex; align-items: center; gap: 16px; } .card .line > div { flex: 1; min-width: 0; }
+.card ul { list-style: none; padding: 0; margin-top: 10px; } .card li { display: flex; align-items: center; gap: 12px; padding: 7px 0; } .card li span { flex: 1; } html[dir=rtl] .card :is(h2, li span)[dir=auto] { text-align: right; } html[dir=ltr] .card :is(h2, li span)[dir=auto] { text-align: left; }
+.card li button.link { color: var(--soft); text-decoration: underline; } .card li button.link:hover { color: var(--ink); }
+.card ol { color: var(--soft); padding-inline-start: 20px; margin: 8px 0 12px; }
+select { height: 36px; padding: 0 12px; border-radius: 11px; background: color-mix(in oklab, var(--base) 60%, #111); border: 1px solid var(--edge); }
+.switch { width: 44px; height: 25px; flex: none; border-radius: 20px; background: color-mix(in oklab, var(--mid) 40%, #111); position: relative; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--soft); transition: transform .22s var(--ease), background .2s; }
+.switch[aria-checked=true] { background: linear-gradient(180deg, var(--tip), var(--mid)); } .switch[aria-checked=true]::after { transform: translateX(19px); background: #17171a; } [dir=rtl] .switch[aria-checked=true]::after { transform: translateX(-19px); }
+.volume { display: flex; align-items: center; gap: 14px; margin-top: 12px; } .volume input { flex: 1; min-width: 0; height: 20px; accent-color: var(--tip); } .volume output { min-width: 40px; text-align: end; font-variant-numeric: tabular-nums; } .volume:has(:disabled) { opacity: .4; }
+.warn { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #7a2e1f55; border: 1px solid #d0705a66; } .warn p { color: #f3c8bd; } .warn .acts { justify-content: flex-start; margin-top: 10px; }
+.settings { max-width: 688px; margin: auto; padding: 26px 24px 60px; animation: rise .35s var(--ease); } .settings h1 { margin-bottom: 16px; }
+.steps { display: flex; gap: 7px; margin-bottom: 20px; } .steps i { width: 26px; height: 4px; border-radius: 4px; background: color-mix(in oklab, var(--mid) 35%, transparent); transition: background .3s; } .steps i.on { background: var(--tip); }
+#toast { position: fixed; bottom: 22px; left: 50%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(460px, 90vw); padding: 10px 18px; border-radius: 14px; background: color-mix(in oklab, var(--base) 75%, #000); border: 1px solid var(--edge); box-shadow: var(--shine), 0 12px 32px #0007; white-space: pre-line; visibility: hidden; transform: translate(-50%, 160px); transition: transform .4s var(--ease), visibility .4s; z-index: 10; }
+#toast.show { visibility: visible; transform: translate(-50%, 0); }
+#toast.tip { padding: 14px 20px 14px 14px; font-size: 14px; } [dir=rtl] #toast.tip { padding: 14px 14px 14px 20px; } #toast svg { width: 34px; height: 34px; flex: none; }
+
+/* The picture behind the built-in pages. Only whole layers move, so nothing is drawn again while they do;
+   it stands still when the window is not in use and does not exist while a site is open. */
+#art { position: fixed; inset: 86px 0 0; overflow: hidden; display: none; background: var(--w4); }
+:is([data-page=new], [data-page=welcome], [data-page=settings]) #art { display: block; }
+#art svg { position: absolute; overflow: visible; }
+#art .full { inset: -5%; width: 110%; height: 110%; }
+#art .veil { position: absolute; inset: 0; background: radial-gradient(56% 62% at 50% 44%, color-mix(in oklab, var(--w4) 84%, transparent), color-mix(in oklab, var(--w4) 60%, transparent) 45%, transparent); }
+#art .moves { will-change: transform; animation: drift 24s var(--calm24) infinite alternate; }
+@keyframes drift { from { transform: translate(-2.2%, 1.2%); } to { transform: translate(2.2%, -1.6%) rotate(1.2deg); } }
+#art .mark { fill: none; stroke: color-mix(in oklab, var(--tip) 80%, #fff); stroke-linecap: round; animation: bob 7s var(--calm7) infinite alternate; will-change: transform; }
+@keyframes bob { from { transform: translateY(-7px); } to { transform: translateY(9px); } }
+#art .bars { animation-name: slide; animation-duration: 9s; animation-timing-function: var(--calm9); } @keyframes slide { from { transform: translate(-3px, -16px); } to { transform: translate(3px, 16px); } }
+#art .dots { animation-name: pass; animation-duration: 12s; animation-timing-function: var(--calm12); } @keyframes pass { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+:is(.still, [data-page=settings]) #art * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<body>
+<div id="art" aria-hidden="true">
+  <div class="veil"></div>
+  <svg class="mark bars" style="left:4%;top:-34px;animation-delay:-3s" width="120" height="250" stroke-width="6" opacity=".7"><path d="M12 6L62 238M46 6L88 192M80 6L104 128"/></svg>
+  <svg class="mark bars" style="right:4%;bottom:-40px" width="120" height="250" stroke-width="6"><path d="M10 118L36 246M34 62L74 246M60 8L112 246"/></svg>
+  <svg class="mark dots" style="left:66%;top:9%" width="190" height="8" stroke-width="5" stroke-dasharray="0 12" opacity=".85"><path d="M4 4H188"/></svg>
+  <svg class="mark dots" style="left:16%;bottom:6%;animation-delay:-5s" width="190" height="8" stroke-width="5" stroke-dasharray="0 12" opacity=".85"><path d="M4 4H188"/></svg>
+  <svg class="mark" style="right:5%;top:20%;animation-delay:-2s" width="84" height="84"><circle cx="42" cy="42" r="40" stroke-width="1.2" opacity="0.7"/><circle cx="42" cy="42" r="11" stroke-width="22"/></svg>
+  <svg class="mark" style="right:13%;top:18%;animation-delay:-4s" width="56" height="56"><circle cx="28" cy="28" r="26" stroke-width="1.2" opacity="0.6"/><circle cx="28" cy="28" r="6" stroke-width="12"/></svg>
+  <svg class="mark" style="right:19%;top:20%;animation-delay:-6s" width="32" height="32"><circle cx="16" cy="16" r="14" stroke-width="1.2" opacity="0.5"/><circle cx="16" cy="16" r="3" stroke-width="6"/></svg>
+  <svg class="mark" style="left:2%;bottom:12%;animation-delay:-5s" width="84" height="84"><circle cx="42" cy="42" r="40" stroke-width="1.2" opacity="0.7"/><circle cx="42" cy="42" r="11" stroke-width="22"/></svg>
+  <svg class="mark" style="left:9.5%;bottom:9%;animation-delay:-1s" width="56" height="56"><circle cx="28" cy="28" r="26" stroke-width="1.2" opacity="0.6"/><circle cx="28" cy="28" r="6" stroke-width="12"/></svg>
+  <svg class="mark" style="left:15%;bottom:12%;animation-delay:-3s" width="32" height="32"><circle cx="16" cy="16" r="14" stroke-width="1.2" opacity="0.5"/><circle cx="16" cy="16" r="3" stroke-width="6"/></svg>
+</div>
+<header dir="ltr">
+  <div id="top"></div>
+  <div id="strip">
+    <button id="home" data-t="new_tab"></button>
+    <div id="tabs" role="tablist"></div>
+    <button id="add" class="icon" data-t="new_tab" data-k="T"></button>
+    <div id="drag"></div>
+    <div id="win"><button id="min" data-t="minimize"></button><button id="max" data-t="maximize"></button><button id="close" data-t="close"></button></div>
+  </div>
+  <div id="bar">
+    <button id="back" class="icon" data-t="back"></button>
+    <button id="forward" class="icon" data-t="forward"></button>
+    <button id="reload" class="icon" data-t="reload"></button>
+    <form id="omni"><i id="lock"></i><input id="address" dir="auto" spellcheck="false" autocomplete="off">
+      <button type="button" id="star" class="icon" data-t="bookmark" data-k="D"></button></form>
+    <button id="key" class="icon" data-t="fill_login" hidden></button>
+    <button id="ext" class="icon" data-t="extensions" hidden></button>
+    <button id="shield" class="icon" data-t="shield"></button>
+    <button id="gear" class="icon" data-t="settings"></button>
+  </div>
+  <div id="drawer"></div>
+</header>
+<main id="page"></main>
+<div id="toast" role="status"></div>
+<script>/*lang.js*/</script>
+<script>
+const $ = id => document.getElementById(id);
+const send = (cmd, data = {}) => window.ipc.postMessage(JSON.stringify({ cmd, ...data }));
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const svg = body => { const t = document.createElement('template'); t.innerHTML = body; return t.content.firstChild; };
+const icon = d => svg(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`);
+const I = {
+  back: 'M15 5l-7 7 7 7', forward: 'M9 5l7 7-7 7', reload: 'M20 11a8 8 0 1 0-2.3 6M20 4v7h-7', stop: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14',
+  star: 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.700l5.800-.8z', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  key: 'M14.500 9.500a4 4 0 1 0-4 4l1.500-1.500h2v-2h2l4 4v3h-3l-5-5', shield: 'M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6z', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
+  puzzle: 'M9 6V5a2 2 0 0 1 4 0v1h5v5h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H4v-5h1a2 2 0 0 0 0-4H4V6z',
+  min: 'M3 12h18', max: 'M4 4h16v16H4z', find: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13M15.500 15.500L20 20',
+};
+const THEMES = {
+  smoke: ['Smoke', '#D9D7D1', '#8E8A80', '#4A473F'], pearl: ['Pearl', '#FFFFFF', '#B8B5AD', '#746F63'], silver: ['Silver', '#FFFFFF', '#AEB6C2', '#5F6878'],
+  champagne: ['Champagne', '#FFFBF2', '#D3C4A4', '#8A7650'], sage: ['Sage', '#FAFBF4', '#B3B8A0', '#666B52'], rose: ['Rose', '#FFF8F5', '#C9B2A8', '#7D655C'],
+};
+const ENGINES = { duckduckgo: 'DuckDuckGo', google: 'Google', brave: 'Brave', bing: 'Bing' };
+let uid = 0;
+/** The Risha logo, in the current colours or those of a given theme; gradient ids must be unique per copy. */
+function feather(theme) {
+  const [, t, m, b] = THEMES[theme] ?? [, 'var(--tip)', 'var(--mid)', 'var(--base)'], n = ++uid;
+  const A = 'M164 -14C112 0 78 54 80 116L112 150L82 134C84 162 92 186 105 204L95 262A6.500 6.500 0 0 0 108 264C112 190 124 86 164 -14Z', B = 'M172 4C188 74 174 150 122 196C125 130 140 60 172 4Z';
+  const g = (id, at, stops) => `<linearGradient id="${id}${n}" gradientUnits="userSpaceOnUse" ${at}>${stops}</linearGradient>`, s = (o, c, a = 1) => `<stop offset="${o}" style="stop-color:${c}" stop-opacity="${a}"/>`;
+  const main = 'x1="150" y1="-14" x2="100" y2="250"';
+  return svg(`<svg viewBox="0 0 256 256" aria-hidden="true"><defs>${g('a', main, s(0, t) + s(.5, m) + s(1, b))}${g('b', 'x1="178" y1="0" x2="124" y2="196"', s(0, t, .95) + s(.45, m, .8) + s(1, b, .7))}${g('r', main, s(0, m) + s(.4, '#fff', .9) + s(1, '#fff', .35))}${g('s', 'x1="140" y1="0" x2="100" y2="150"', s(0, '#fff', .9) + s(1, '#fff', .08))}<clipPath id="ca${n}"><path d="${A}"/></clipPath><clipPath id="cb${n}"><path d="${B}"/></clipPath></defs><g transform="rotate(42 128 128)"><path fill="url(#a${n})" d="${A}"/><path fill="url(#b${n})" d="${B}"/><g clip-path="url(#ca${n})"><path fill="url(#s${n})" d="M164 -14C112 0 78 54 80 116L98 134C96 84 118 30 164 -14Z"/><path fill="none" stroke="url(#r${n})" stroke-width="4" d="${A}"/></g><g clip-path="url(#cb${n})"><path fill="url(#s${n})" d="M172 4C140 60 125 130 122 196L136 180C137 122 150 62 172 4Z"/><path fill="none" stroke="url(#r${n})" stroke-width="4" d="${B}"/></g></g></svg>`);
+}
+
+/** The name in rounded, raised letters. */
+function wordmark() {
+  const n = ++uid, d = 'M34 128V34H70A29 29 0 0 1 70 92H34M72 92L102 128M146 72V128M146 33V34M236 78C226 62 188 62 188 82C188 104 238 94 238 116C238 134 196 134 186 118M284 26V128M284 92C284 60 334 60 334 92V128M430 98A27 28 0 1 1 376 98A27 28 0 1 1 430 98M430 72V128';
+  const at = (y, stroke, width) => `<path d="${d}" transform="translate(0 ${y})" stroke="${stroke}" stroke-width="${width}"/>`;
+  return svg(`<svg viewBox="0 0 460 160" role="img" aria-label="Risha" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="w${n}" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="140"><stop offset="0" style="stop-color:#fff"/><stop offset=".5" style="stop-color:color-mix(in oklab, var(--tip) 90%, #fff)"/><stop offset="1" style="stop-color:color-mix(in oklab, var(--tip) 70%, var(--mid))"/></linearGradient></defs>${[10, 8, 6, 4, 2].map(y => at(y, 'color-mix(in oklab, var(--base) 88%, var(--mid))', 25)).join('')}${at(0, `url(#w${n})`, 25)}<g opacity=".75">${at(-5, '#fff', 4)}</g></svg>`);
+}
+
+/* The waves: sheets that each throw a soft shadow on the one below and catch the light along their edge. */
+function waves() {
+  // Moves this slow look the same at 20 pictures a second, all in step, as at the 60 to 240 of the screen, and cost far less.
+  for (const seconds of [7, 9, 12, 24]) {
+    const n = seconds * 20, stop = (_, i) => `${((1 - Math.cos(Math.PI * i / (n - 1))) / 2).toFixed(5)} ${(i / n * 100).toFixed(4)}% ${((i + 1) / n * 100).toFixed(4)}%`;
+    $('art').style.setProperty('--calm' + seconds, `linear(${Array.from({ length: n }, stop)})`);
+  }
+  const fade = (id, at, ...stops) => `<linearGradient id="${id}" ${at}>${stops.map(([o, c, a = 1]) => `<stop offset="${o}" style="stop-color:var(--${c})" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
+  const sheet = (fill, d, edge = 'rim') => [58, 40, 24, 12].map(w => `<path d="${d}" stroke="#000" stroke-opacity=".09" stroke-width="${w}"/>`).join('') + `<path d="${d}" fill="url(#${fill})" stroke="url(#${edge})" stroke-width="2"/>`;
+  const layer = (name, body) => svg(`<svg class="${name}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none">${body}</svg>`);
+  $('art').prepend(
+    layer('full', `<defs>${fade('sea-a1', 'x1="0" y1="0" x2="1" y2="1"', [0, 'w3'], [.5, 'w4'], [1, 'w3'])}${fade('sea-a2', 'x1=".2" y1="0" x2=".5" y2="1"', [0, 'w2'], [.55, 'w2'], [1, 'w1'])}${fade('sea-a3', 'x1="0" y1=".2" x2=".9" y2=".9"', [0, 'w1'], [.3, 'w2'], [.75, 'w4'], [1, 'w3'])}${fade('sea-a4', 'x1="1" y1="0" x2=".2" y2="1"', [0, 'w2'], [.5, 'w3'], [1, 'w4'])}${fade('sea-a5', 'x1="0" y1="0" x2="1" y2=".7"', [0, 'w4'], [.45, 'w2'], [.7, 'w3'], [1, 'w1'])}${fade('rim', 'x1="0" y1="0" x2="1" y2="1"', [0, 'tip', .1], [.4, 'tip', .75], [1, 'tip', .1])}</defs>
+      <path fill="url(#sea-a1)" d="M-200-200H1800V1100H-200Z"/>`
+      + sheet('sea-a4', 'M-200-300H40C260 60 480 330 900 290C1220 260 1330 0 1500-300H1800V1200H-200Z')
+      + sheet('sea-a2', 'M230-300C300 30 500 215 750 186C930 164 960-40 1080-300Z')
+      + sheet('sea-a4', 'M-300-300H150C290-10 410 190 436 420C452 590 330 700 110 650C-40 614-160 520-300 420Z')
+      + sheet('sea-a3', 'M690 1200C670 560 860 140 1240 14C1430-46 1640-60 1900-40V1200Z')
+      + sheet('sea-a3', 'M960 1200C930 640 1120 300 1420 190C1590 130 1720 130 1900 150V1200Z')
+      + sheet('sea-a4', 'M1240 1200C1220 830 1330 610 1560 520C1680 474 1780 474 1900 490V1200Z')
+      + sheet('sea-a5', 'M-300 560C60 830 380 850 720 760C1080 664 1330 690 1900 420V1200H-300Z')
+      + sheet('sea-a4', 'M-300 800C140 990 520 960 880 880C1220 806 1500 850 1900 680V1200H-300Z')),
+    layer('full moves', `<defs>${fade('sea-b1', '', [0, 'tip', 0], [.3, 'tip', .6], [.6, 'mid', .2], [.85, 'tip', .55], [1, 'tip', 0])}${fade('sea-b2', 'x1="0" y1="1" x2="1" y2="0"', [0, 'mid', 0], [.45, 'tip', .18], [.8, 'tip', .6], [1, 'tip', 0])}</defs>
+      <path fill="url(#sea-b1)" d="M-200 470C60 800 420 900 820 760C1160 640 1400 420 1800 400V440C1430 476 1200 700 850 822C430 966 40 850-200 540Z"/>
+      <path fill="url(#sea-b2)" d="M560 1100C560 700 720 330 1060 170C1310 54 1560 70 1800 130V168C1560 118 1330 110 1100 224C800 372 668 720 676 1100Z"/>
+      <path fill="url(#sea-b1)" d="M-200 90C20 330 330 380 620 290C860 214 1040 60 1290-60L1310-30C1060 90 890 262 640 344C330 444 10 380-200 170Z"/>
+      <g stroke="url(#sea-b1)" stroke-width="2.5"><path d="M-200 1010C200 930 420 700 520 300"/><path d="M-120 1040C280 960 500 720 600 320"/><path d="M-40 1070C360 990 580 740 680 340"/><path d="M900-60C1080 170 1330 290 1800 300"/><path d="M960-90C1140 130 1380 240 1800 246"/></g>`));
+}
+
+/* Language: what was chosen, or until then the system's if Risha speaks it. */
+const guess = navigator.language.slice(0, 2), CODES = Object.keys(LANGS);
+let lang = '';
+const locale = () => lang === 'ar' ? 'ar-u-nu-latn-ca-gregory' : lang;
+/** A text by name. Lists among the arguments are texts themselves; an unknown name is shown as it is. */
+const T = (key, ...args) => TEXT[key] ? TEXT[key][CODES.indexOf(lang)].replace(/\{(\d)\}/g, (_, i) => Array.isArray(args[i]) ? T(...args[i]) : typeof args[i] === 'number' ? args[i].toLocaleString(locale()) : args[i]) : key;
+/** Sentences one after another. */
+const join = (...texts) => texts.filter(Boolean).join(lang === 'zh' ? '' : ' ');
+const ctrl = () => S.os === 'mac' ? '⌘' : 'Ctrl';
+function speak(code) {
+  if (code === lang) return;
+  lang = code;
+  document.documentElement.lang = lang; document.documentElement.dir = $('drawer').dir = lang === 'ar' ? 'rtl' : 'ltr';
+  for (const e of document.querySelectorAll('[data-t]')) { e.ariaLabel = T(e.dataset.t); e.title = e.ariaLabel + (e.dataset.k ? ` (${ctrl()}+${e.dataset.k})` : ''); }
+  $('address').placeholder = $('address').ariaLabel = T('address');
+  tabEls.forEach(e => e.remove()); tabEls.clear();
+}
+
+/* Sounds are made on the spot: air rushing past for a new tab, a falling breath with a flutter, like a feather, for a closed one. */
+function play(ctx, opening, volume) {
+  const out = new GainNode(ctx, { gain: volume / 50 }); out.connect(ctx.destination);
+  const at = ctx.currentTime + .02, length = opening ? .36 : .3, end = at + length;
+  const air = new AudioBuffer({ length: ctx.sampleRate * length, sampleRate: ctx.sampleRate }), data = air.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = new AudioBufferSourceNode(ctx, { buffer: air }), band = new BiquadFilterNode(ctx, { type: 'bandpass', Q: opening ? 1.4 : 1 }), gain = new GainNode(ctx, { gain: 0 });
+  source.connect(band).connect(gain).connect(out);
+  const sweep = opening ? [350, 2600, 900] : [1500, 700, 220];
+  band.frequency.setValueAtTime(sweep[0], at); band.frequency.exponentialRampToValueAtTime(sweep[1], at + length * .5); band.frequency.exponentialRampToValueAtTime(sweep[2], end);
+  gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(opening ? .3 : .22, at + length * (opening ? .4 : .12)); gain.gain.linearRampToValueAtTime(0, end);
+  if (!opening) {
+    const flutter = new OscillatorNode(ctx, { frequency: 24 }), depth = new GainNode(ctx, { gain: .06 }), fade = new GainNode(ctx, { gain: 1 });
+    flutter.connect(depth).connect(gain.gain); depth.gain.setValueAtTime(.06, at); depth.gain.linearRampToValueAtTime(0, end); flutter.start(at); flutter.stop(end);
+    const tone = new OscillatorNode(ctx, { frequency: 560 }); tone.connect(fade).connect(out);
+    tone.frequency.setValueAtTime(560, at); tone.frequency.exponentialRampToValueAtTime(260, end); fade.gain.setValueAtTime(0, at); fade.gain.linearRampToValueAtTime(.05, at + .03); fade.gain.linearRampToValueAtTime(0, end); tone.start(at); tone.stop(end);
+  }
+  source.start(at); source.stop(end);
+}
+let audio, quiet;
+/** The sound device is let go a second later, so it costs nothing between sounds. */
+function sound(opening, volume = S.volume) {
+  play(audio ??= new AudioContext(), opening, volume);
+  clearTimeout(quiet); quiet = setTimeout(() => { audio.close(); audio = null; }, 1000);
+}
+
+/* Hints, only while the settings are open. */
+let tipEvery = 30000, tipFor = 5000, tipTimer, tip = Math.floor(Math.random() * 8);
+function tips(on) {
+  clearTimeout(tipTimer);
+  if (!on) return $('toast').classList.contains('tip') && $('toast').classList.remove('show');
+  tipTimer = setTimeout(() => { const list = TIPS[lang]; tip = (tip + 1) % list.length; say(list[tip].replaceAll('{0}', ctrl()), tipFor, feather()); tips(true); }, tipEvery);
+}
+
+let S = null, drawer = null, step = 0, found = [], pick = -1, shown = '', confirmTrackers = false, notes = {};
+const active = () => S.tabs.find(t => t.id === S.active);
+const pretty = url => url.replace(/^https:\/\//, '').replace(/\/$/, '');
+
+/* Tabs keep their element between updates, so only real changes animate. */
+const tabEls = new Map();
+function renderTabs() {
+  for (const [id, e] of tabEls) if (!S.tabs.some(t => t.id === id)) { e.remove(); tabEls.delete(id); }
+  S.tabs.forEach((t, i) => {
+    let e = tabEls.get(t.id);
+    if (!e) {
+      const x = el('button', { className: 'icon', title: T('close_tab'), onclick: ev => { ev.stopPropagation(); send('close_tab', { id: t.id }); } }, icon(I.stop));
+      x.ariaLabel = T('close_tab');
+      e = el('div', { className: 'tab', onmousedown: ev => ev.button === 0 && send('select_tab', { id: t.id }), onauxclick: ev => ev.button === 1 && send('close_tab', { id: t.id }) }, el('i', { className: 'dot' }), el('span', { dir: 'auto' }), x);
+      e.setAttribute('role', 'tab');
+      tabEls.set(t.id, e);
+    }
+    if ($('tabs').children[i] !== e) $('tabs').insertBefore(e, $('tabs').children[i] ?? null);
+    e.classList.toggle('loading', t.loading);
+    e.setAttribute('aria-selected', t.id === S.active);
+    const title = t.title || (t.page ? T({ new: 'new_tab' }[t.page] ?? t.page) : pretty(t.url));
+    if (e.title !== title) { e.title = title; e.children[1].textContent = title; }
+    const look = (t.icon || (t.page ? 'risha' : 'globe'));
+    if (e.dataset.look !== look) {
+      e.dataset.look = look;
+      e.firstChild.replaceWith(t.icon ? el('img', { src: t.icon, alt: '', referrerPolicy: 'no-referrer', onerror() { this.replaceWith(globe()); } }) : t.page ? el('i', { className: 'dot' }, feather()) : globe());
+    }
+  });
+}
+
+function renderBar() {
+  const t = active();
+  $('back').disabled = !t.back; $('forward').disabled = !t.forward;
+  $('reload').replaceChildren(icon(t.loading ? I.stop : I.reload)); $('reload').disabled = !!t.page;
+  if (document.activeElement !== $('address')) $('address').value = t.page ? '' : pretty(t.url);
+  $('lock').replaceChildren(icon(t.page ? I.find : t.url.startsWith('https:') ? I.lock : I.globe));
+  $('star').hidden = !!t.page; $('star').classList.toggle('on', S.bookmarked); $('star').ariaPressed = S.bookmarked;
+  $('key').hidden = !S.logins.length;
+  $('ext').hidden = !popups().length;
+  const count = t.ads + t.trackers;
+  $('shield').replaceChildren(icon(I.shield), ...(count ? [el('b', { textContent: count > 999 ? '999+' : count })] : []));
+  $('shield').classList.toggle('off', !S.ads || S.site_ads); $('shield').hidden = !!t.page;
+}
+
+/* Drawer: suggestions, shield, logins. The window makes room for whatever height it has. */
+function openDrawer(name, ...kids) {
+  drawer = kids.length ? name : null;
+  $('drawer').replaceChildren(...(kids.length ? [el('div', {}, ...kids)] : []));
+  send('drawer', { height: $('drawer').offsetHeight });
+}
+const closeDrawer = () => drawer && openDrawer(null);
+function toggle(name, build) { drawer === name ? closeDrawer() : openDrawer(name, ...build()); }
+const flip = (on, label, change) => { const b = el('button', { className: 'switch', onclick: change }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); b.setAttribute('aria-label', label); return b; };
+const line = (title, text, ...side) => el('div', { className: 'line' }, el('div', {}, el('h2', { textContent: title }), text && el('p', { textContent: text })), ...side);
+function shieldPanel() {
+  const t = active();
+  return [
+    el('div', { className: 'row' }, line(T('site_ads'), S.counts ? T('page_ads', t.ads) : '', flip(S.ads && !S.site_ads, T('site_ads'), () => { send('site_ads', { allow: !S.site_ads }); closeDrawer(); }))),
+    el('div', { className: 'row' }, line(T('trackers'), S.trackers ? join(S.counts && T('page_trackers', t.trackers), T('trackers_locked')) : T('trackers_off'), icon(I.lock))),
+  ];
+}
+/* Linux only runs the part of an extension that changes pages. */
+const popups = () => S.os === 'linux' ? [] : S.extensions.filter(e => e.enabled && e.id && e.popup);
+const extensionPanel = () => popups().map(e => el('button', { className: 'row', onclick: () => { closeDrawer(); send('open_extension', { folder: e.folder }); } }, icon(I.puzzle), el('span', { dir: 'auto', textContent: e.name })));
+const loginPanel = () => S.logins.map(u => el('button', { className: 'row', onclick: () => { send('fill_login', { username: u }); closeDrawer(); } }, icon(I.key), el('span', { dir: 'auto', textContent: u || T('no_username') })));
+function suggestions(list) {
+  if (document.activeElement !== $('address') || !$('address').value) return closeDrawer();
+  found = list; pick = -1;
+  openDrawer('suggest', ...list.map(l => el('button', { className: 'row', onmousedown: ev => { ev.preventDefault(); go(l.url); } }, icon(I.globe), el('span', { dir: 'auto', textContent: l.title || pretty(l.url) }), el('small', { dir: 'ltr', textContent: pretty(l.url) }))));
+}
+function go(text) { if (text.trim()) { $('address').blur(); send('go', { text }); } closeDrawer(); }
+
+/* Pages */
+const themePicker = () => el('div', { className: 'themes' }, ...Object.entries(THEMES).map(([id, [name]]) => {
+  const b = el('button', { onclick: () => send('set', { key: 'theme', value: id }) }, feather(id), name);
+  b.ariaPressed = id === S.theme; b.dataset.theme = id; return b;
+}));
+const note = key => notes[key] && el('p', { textContent: T(...notes[key]), style: 'margin-top:8px' });
+const globe = () => el('i', { className: 'dot' }, icon(I.globe));
+function defaultCard() {
+  const text = S.trial ? T('default_trial') : S.os === 'win' ? T('default_text') : '';
+  return el('div', { className: 'card' }, line(T('default_title'), text, el('button', { className: 'act', disabled: S.trial, textContent: T('make_default'), onclick: () => send('set_default') })), note('default'));
+}
+function importCard() {
+  const file = el('input', { type: 'file', accept: '.csv,.html,.htm', hidden: true, onchange: async () => { const f = file.files[0]; if (f) send('import_file', { name: f.name, text: await f.text() }); file.value = ''; } });
+  const list = S.profiles.map((p, i) => el('li', {}, el('span', { className: 'who', dir: 'ltr' }, p.name, p.icon ? el('img', { src: p.icon, alt: '' }) : globe()), notes['p' + i] ? el('small', { textContent: T(...notes['p' + i]) }) : el('button', { className: 'act', textContent: T('import'), onclick: ev => { ev.target.disabled = true; send('import_profile', { index: i }); } })));
+  return el('div', { style: 'width:min(640px,100%)' },
+    el('div', { className: 'card' }, line(T('import_title'), T(S.profiles.length ? 'import_found' : 'import_none')), el('ul', {}, ...list)),
+    el('div', { className: 'card' }, line(T('passwords'), T('passwords_text')),
+      el('ol', {}, ...[1, 2, 3].map(n => el('li', { style: 'display:list-item', textContent: T('passwords_' + n) }))),
+      file, el('button', { className: 'act', textContent: T('choose_file'), onclick: () => file.click() }), note('file')));
+}
+const listed = items => new Intl.ListFormat(locale(), { type: 'unit' }).format(items);
+const reach = sites => !sites.length ? T('reach_none') : sites.some(s => s === '<all_urls>' || /^[^/]*:\/\/\*\//.test(s)) ? T('reach_all') : T('reach_some', listed(sites));
+let removing = '';
+function extensionsCard() {
+  const button = (textContent, onclick, className = 'act') => el('button', { className, textContent, onclick });
+  const s = S.staged, about = join(T('ext_text'), S.os === 'linux' && T('ext_linux'), S.trial && T('ext_trial'));
+  return el('div', { className: 'card' },
+    line(T('ext_title'), about, button(T('file'), () => send('pick_extension', { folder: false })), button(T('folder'), () => send('pick_extension', { folder: true }))),
+    s && el('div', { className: 'warn' }, el('h2', { dir: 'auto', textContent: `${s.name} ${s.version}` }), el('p', { textContent: reach(s.sites) }), s.permissions.length > 0 && el('p', { textContent: T('permissions', listed(s.permissions)) }), el('p', { textContent: T('ext_trust') }),
+      el('div', { className: 'acts' }, button(T('add'), () => send('add_extension'), 'act main'), button(T('cancel'), () => send('cancel_extension')))),
+    S.extensions.length > 0 && el('ul', {}, ...S.extensions.map(e => el('li', {}, el('span', { dir: 'auto', title: reach(e.sites), textContent: `${e.name} ${e.version}` }),
+      e.enabled && e.options && S.os !== 'linux' && button(T('options'), () => send('open_extension', { folder: e.folder, options: true }), 'link'),
+      button(T(removing === e.folder ? 'sure' : 'remove'), () => { if (removing === e.folder) { removing = ''; send('remove_extension', { folder: e.folder }); } else { removing = e.folder; renderPage(true); } }, 'link'),
+      flip(e.enabled, e.name, () => send('enable_extension', { folder: e.folder, on: !e.enabled }))))),
+    note('extensions'));
+}
+/** What was blocked. The bars are one series, so they need no legend; the exact number of a day shows on hover. */
+function stats() {
+  const { ads, trackers, days, hosts } = S.stats, most = Math.max(...days, 1), day = 864e5;
+  const named = days.map((n, i) => [new Date(Date.now() - (6 - i) * day).toLocaleDateString(locale(), { weekday: 'long' }), n]);
+  const week = el('div', { className: 'week' }, ...named.map(([name, n]) => el('span', { title: `${name}: ${n.toLocaleString(locale())}` }, el('i', { style: `height:${n / most * 100}%` }))));
+  week.role = 'img'; week.ariaLabel = named.map(([name, n]) => `${name}: ${n}`).join(', ');
+  const tile = (title, ...rest) => el('div', { className: 'stat' }, el('h2', {}, title), ...rest), big = n => el('b', { textContent: n.toLocaleString(locale()) });
+  return [tile(T('stat_ads'), big(ads)), tile(T('stat_trackers'), big(trackers)),
+    el('div', { className: 'stat' }, el('h2', {}, el('span', { textContent: T('stat_week') }), el('span', { textContent: T('stat_today', days[6]) })), week),
+    tile(T('stat_top'), hosts.length ? el('ol', {}, ...hosts.slice(0, 3).map(([host, n]) => el('li', {}, el('span', { dir: 'ltr', title: host, textContent: host }), n.toLocaleString(locale())))) : el('p', { textContent: T('stat_empty') }))];
+}
+const pickFrom = (label, values, value, change) => { const s = el('select', { ariaLabel: label, onchange: () => change(s.value) }, ...Object.entries(values).map(([value, textContent]) => el('option', { value, textContent }))); s.value = value; return s; };
+/** Heard when it is let go. It rests while the sounds are off. */
+function volumeSlider() {
+  const shown = el('output', { textContent: S.volume + '%' });
+  const slider = el('input', { type: 'range', min: 0, max: 100, step: 5, value: S.volume, disabled: !S.sounds, ariaLabel: T('volume'), oninput: () => shown.textContent = slider.value + '%',
+    onchange: () => { sound(true, +slider.value); send('set', { key: 'volume', value: slider.value }); } });
+  return el('label', { className: 'volume' }, T('volume'), slider, shown);
+}
+const PAGES = {
+  new: () => el('div', { className: 'center' }, el('div', { className: 'hero', dir: 'ltr' }, feather(), wordmark()),
+    el('form', { id: 'find', onsubmit: ev => { ev.preventDefault(); go(ev.target.firstChild.value); } }, el('input', { dir: 'auto', placeholder: T('address'), ariaLabel: T('address'), autocomplete: 'off', spellcheck: false })),
+    el('div', { className: 'links' }, ...S.links.map(l => el('button', { title: l.url, onclick: () => go(l.url) }, el('b', { textContent: (l.title || pretty(l.url)).trim()[0]?.toUpperCase() ?? '•' }), el('span', { dir: 'auto', textContent: l.title || pretty(l.url) })))),
+    S.stats && el('div', { id: 'stats', className: 'stats' }, ...stats()),
+    S.trial && el('p', { className: 'tally', textContent: T('trial') })),
+  settings: () => el('div', { className: 'settings' }, el('h1', { textContent: T('settings') }),
+    el('div', { className: 'card' }, line(T('language'), '', pickFrom(T('language'), LANGS, lang, value => send('set', { key: 'lang', value })))),
+    el('div', { className: 'card' }, line(T('theme'), T('theme_text')), el('div', { style: 'height:12px' }), themePicker()),
+    el('div', { className: 'card' }, line(T('sounds'), T('sounds_text'), flip(S.sounds, T('sounds'), () => { if (!S.sounds) sound(true); send('set', { key: 'sounds', value: S.sounds ? 'off' : 'on' }); })), volumeSlider()),
+    el('div', { className: 'card' }, line(T('ads'), T('ads_text'), flip(S.ads, T('ads'), () => send('set', { key: 'ads', value: S.ads ? 'off' : 'on' })))),
+    el('div', { className: 'card' }, line(T('trackers'), T('trackers_text'), flip(S.trackers, T('trackers'), () => { if (S.trackers) { confirmTrackers = true; renderPage(true); } else send('set_trackers', { on: true }); })),
+      confirmTrackers && el('div', { className: 'warn' }, el('p', { textContent: T('trackers_ask') }), el('div', { className: 'acts' },
+        el('button', { className: 'act main', textContent: T('keep_on'), onclick: () => { confirmTrackers = false; renderPage(true); } }), el('button', { className: 'act', textContent: T('turn_off'), onclick: () => { confirmTrackers = false; send('set_trackers', { on: false }); } })))),
+    el('div', { className: 'card' }, line(T('engine'), '', Object.assign(pickFrom(T('engine'), ENGINES, S.engine, value => send('set', { key: 'engine', value })), { id: 'engine' }))),
+    extensionsCard(), defaultCard(), importCard(),
+    el('div', { className: 'card' }, line(T('lists'), S.trial ? T('lists_trial') : S.lists ? T('lists_date', new Date(S.lists * 1000).toLocaleDateString(locale())) : T('lists_first'), el('button', { className: 'act', disabled: S.trial, textContent: T('update_now'), onclick: ev => { ev.target.disabled = true; send('update_lists'); } })), note('lists')),
+    el('div', { className: 'card' }, line(T('history'), '', el('button', { className: 'act', textContent: T('clear_history'), onclick: () => send('clear_history') })), note('history'))),
+  welcome: () => {
+    const next = (name, also) => el('div', { className: 'acts' }, el('button', { className: 'act main', textContent: T(name), onclick: () => { also?.(); step++; step > 3 ? send('onboarded') : renderPage(true); } }));
+    const title = (name, text) => [el('h1', { textContent: T(name) }), el('p', { textContent: T(text) })];
+    const big = () => el('div', { className: 'big' }, feather());
+    const steps = [
+      () => [big(), ...title('choose_language', 'choose_language_text'), el('div', { className: 'langs' }, ...Object.entries(LANGS).map(([code, name]) => {
+        const b = el('button', { className: 'act', lang: code, textContent: name, onclick: () => send('set', { key: 'lang', value: code }) }); b.ariaPressed = code === lang; return b;
+      })), next('next', () => S.lang || send('set', { key: 'lang', value: lang }))],
+      () => [big(), ...title('welcome_title', 'welcome_text'), themePicker(), next('next')],
+      () => [big(), ...title('default_ask', 'default_why'), defaultCard(), next('next')],
+      () => [...title('move_title', 'move_text'), importCard(), next('start')],
+    ];
+    return el('div', { className: 'center' }, el('div', { className: 'steps' }, ...steps.map((_, i) => el('i', { className: i <= step ? 'on' : '' }))), ...steps[step]());
+  },
+};
+function renderPage(force) {
+  const t = active(), name = t.page || '', page = $('page');
+  // Changed in place, so that typing and the fade between themes go on undisturbed.
+  if ($('stats') && S.stats) $('stats').replaceChildren(...stats());
+  for (const b of document.querySelectorAll('.themes button')) b.ariaPressed = b.dataset.theme === S.theme;
+  const key = name && JSON.stringify([t.id, name, lang, S.ads, S.trackers, S.engine, S.sounds, S.volume, S.links, S.profiles.length, S.lists, S.extensions, S.staged]);
+  if (key === shown && !force) return;
+  const [id, before] = shown ? JSON.parse(shown) : [], same = name && before === name && id === t.id;
+  const controls = () => [...page.querySelectorAll('button, input, select')], top = same ? page.scrollTop : 0, focus = same ? controls().indexOf(document.activeElement) : -1;
+  shown = key;
+  document.documentElement.dataset.page = name;
+  page.replaceChildren(...(name ? [PAGES[name]()] : []));
+  if (same) { page.firstChild.style.animation = 'none'; page.scrollTop = top; controls()[focus]?.focus({ preventScroll: true }); }
+  if ((before === 'settings') !== (name === 'settings')) tips(name === 'settings');
+}
+
+let toastTimer;
+function say(text, time = 2600, picture) {
+  $('toast').replaceChildren(...(picture ? [picture] : []), el('span', { textContent: text }));
+  $('toast').className = picture ? 'show tip' : 'show'; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), time);
+}
+window.risha = msg => {
+  if (msg.state) {
+    const old = S, moved = !S || S.active !== msg.state.active;
+    S = msg.state;
+    document.body.className = S.os + (S.maximized ? ' max' : '');
+    speak(S.lang || (LANGS[guess] ? guess : 'en'));
+    if (S.theme !== old?.theme) {
+      const [, t, m, b] = THEMES[S.theme] ?? THEMES[S.theme = 'smoke'];
+      Object.entries({ '--tip': t, '--mid': m, '--base': b }).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      // The saved theme is simply there at the start; later ones fade in and the feather turns.
+      if (!old) requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('live')));
+      else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('.big svg')?.animate([{}, { transform: 'rotate(-9deg) scale(1.06)' }, {}], { duration: 800, easing: 'ease-in-out' });
+    }
+    if (moved && drawer) closeDrawer();
+    if (moved) $('address').blur();
+    renderTabs(); renderBar(); renderPage();
+    if (old && S.sounds) {
+      const has = (state, t) => state.tabs.some(o => o.id === t.id);
+      if (S.tabs.some(t => !has(old, t))) sound(true); else if (old.tabs.some(t => !has(S, t))) sound(false);
+    }
+  }
+  if (msg.suggestions) suggestions(msg.suggestions);
+  if (msg.note) { Object.assign(notes, msg.note); renderPage(true); }
+  if (msg.focus) { $('address').focus(); $('address').select(); }
+  if (msg.toast) say(T(...[msg.toast].flat()));
+};
+
+/* Wiring */
+for (const [id, d] of Object.entries({ add: I.plus, back: I.back, forward: I.forward, star: I.star, key: I.key, ext: I.puzzle, gear: I.gear, min: I.min, max: I.max, close: I.stop })) $(id).append(icon(d));
+$('home').append(feather()); waves();
+onfocus = onblur = () => document.documentElement.classList.toggle('still', !document.hasFocus());
+for (const [id, cmd] of Object.entries({ home: 'new_tab', add: 'new_tab', back: 'back', forward: 'forward', star: 'bookmark', min: 'minimize', max: 'maximize', close: 'quit' })) $(id).onclick = () => send(cmd);
+$('reload').onclick = () => send(active().loading ? 'stop' : 'reload');
+$('gear').onclick = () => send('settings');
+$('shield').onclick = () => toggle('shield', shieldPanel);
+$('ext').onclick = () => toggle('extensions', extensionPanel);
+$('key').onclick = () => S.logins.length === 1 ? send('fill_login', { username: S.logins[0] }) : toggle('logins', loginPanel);
+$('omni').onsubmit = ev => { ev.preventDefault(); go(pick >= 0 ? found[pick].url : $('address').value); };
+$('address').onfocus = () => { const t = active(); if (!t.page && $('address').value === pretty(t.url)) $('address').value = t.url; setTimeout(() => $('address').select()); };
+$('address').onblur = () => { if (drawer === 'suggest') closeDrawer(); if (S) renderBar(); };
+$('address').oninput = () => send('suggest', { text: $('address').value });
+$('address').onkeydown = ev => {
+  if (ev.key === 'Escape') { $('address').blur(); renderBar(); }
+  if (drawer !== 'suggest' || !['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+  ev.preventDefault();
+  pick = Math.max(-1, Math.min(found.length - 1, pick + (ev.key === 'ArrowDown' ? 1 : -1)));
+  document.querySelectorAll('#drawer .row').forEach((r, i) => r.classList.toggle('at', i === pick));
+};
+$('strip').onmousedown = ev => { if (ev.button === 0 && ['strip', 'drag', 'tabs'].includes(ev.target.id)) send(ev.detail === 2 ? 'maximize' : 'drag'); };
+$('top').onmousedown = () => send('resize_top');
+document.oncontextmenu = ev => { if (!ev.target.closest('input')) ev.preventDefault(); };
+send('ready');
+</script>

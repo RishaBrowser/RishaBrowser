@@ -1,0 +1,8 @@
+ads easylist.txt https://easylist.to/easylist/easylist.txt
+ads liste-ar.txt https://easylist-downloads.adblockplus.org/Liste_AR.txt
+ads ubo-filters.txt https://ublockorigin.github.io/uAssets/filters/filters.txt
+ads ubo-quick-fixes.txt https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt
+ads ubo-unbreak.txt https://ublockorigin.github.io/uAssets/filters/unbreak.txt
+ads ubo-badware.txt https://ublockorigin.github.io/uAssets/filters/badware.txt
+trackers easyprivacy.txt https://easylist.to/easylist/easyprivacy.txt
+trackers ubo-privacy.txt https://ublockorigin.github.io/uAssets/filters/privacy.txt

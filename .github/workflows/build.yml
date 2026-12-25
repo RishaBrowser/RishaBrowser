@@ -1,0 +1,73 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libdbus-1-dev zip unzip xvfb imagemagick
+      - run: rustup update stable && rustup default stable
+      - run: node tools/lang.mjs
+      - run: cargo test
+      - run: mkdir -p bin files pictures
+      - run: cargo build --profile dist && cp target/dist/risha bin/risha
+      - run: cargo build --profile dist --features trial && cp target/dist/risha bin/risha-trial
+      - name: Pack for Windows and check in the real engine
+        if: runner.os == 'Windows'
+        run: |
+          cp bin/risha.exe files/Risha-windows-x64.exe
+          cp bin/risha-trial.exe files/Risha-Trial-windows-x64.exe
+          node tools/e2e.mjs files/Risha-Trial-windows-x64.exe pictures
+      - name: Pack for macOS and check in the real engine
+        if: runner.os == 'macOS'
+        run: |
+          sh tools/macos.sh bin/risha out/Risha.app
+          sh tools/macos.sh bin/risha-trial "out/Risha Trial.app"
+          ditto -c -k out files/Risha-macos-arm64.zip
+          node tools/smoke.mjs "out/Risha Trial.app/Contents/MacOS/risha" pictures "screencapture -x"
+      - name: Pack for Linux and check in the real engine
+        if: runner.os == 'Linux'
+        run: |
+          tar -czf files/Risha-linux-x64.tar.gz -C bin risha risha-trial -C .. LICENSE THIRD-PARTY.md
+          xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha-trial pictures "import -window root"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ runner.os }}
+          path: pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: risha-${{ runner.os }}
+          path: files
+  # A version tag publishes what was just built and checked.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: risha-*
+          path: files
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" files/* --title "Risha ${GITHUB_REF_NAME#v}" --notes-file docs/release.md
+        env:
+          GH_TOKEN: ${{ github.token }}
