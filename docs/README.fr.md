@@ -58,7 +58,7 @@ Quatre sites ouverts (Wikipedia, The Verge, YouTube, CNN), le même ordinateur, 
 | Système | Fichiers | État |
 |---|---|---|
 | Windows 10 / 11 (x64) | [`Risha-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-windows-x64.exe) · [`Risha-Trial-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-Trial-windows-x64.exe) | Testé |
-| macOS (Apple Silicon) | [`Risha-macos-arm64.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos-arm64.zip) | Compilé et lancé par un test automatique, pas encore utilisé par une personne |
+| macOS (Apple Silicon, Intel) | [`Risha-macos.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos.zip) | Compilé et lancé par un test automatique, pas encore utilisé par une personne |
 | Linux (x64) | [`Risha-linux-x64.tar.gz`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-linux-x64.tar.gz) | Compilé et lancé par un test automatique, pas encore utilisé par une personne |
 
 Les fichiers ne portent pas de signature payante : Windows SmartScreen et macOS poseront une question avant le premier lancement. Sous macOS, autorisez-le dans *Réglages Système → Confidentialité et sécurité*. Sous Linux, il faut WebKitGTK 4.1.
@@ -70,6 +70,7 @@ Les fichiers ne portent pas de signature payante : Windows SmartScreen et macOS 
 - Il est jeune. Gardez votre banque et vos comptes les plus importants dans le navigateur auquel vous faites déjà confiance.
 - Les sessions ouvertes (cookies) ne sont pas reprises des autres navigateurs.
 - Les extensions ne se mettent pas à jour seules. Sous macOS, il leur faut la version 15.4 ou plus récente ; sous Linux, seule la partie qui modifie les pages fonctionne.
+- Sous macOS et Linux, le tout premier démarrage prépare les listes de blocage : la première page attend donc quelques secondes. La version d’essai ne garde rien, cela s’y produit donc à chaque démarrage.
 - La fenêtre, les onglets et le blocage sont en Rust. Le moteur des pages et son JavaScript sont ceux de votre système.
 
 <p align="center"><img src="images/line-pearl.webp" width="100%" alt=""></p>

@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-24.04]
+        os: [windows-latest, macos-15-intel, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -25,41 +25,46 @@ jobs:
       - run: node tools/lang.mjs
       - run: cargo test
       - run: mkdir -p bin files pictures
-      - run: cargo build --profile dist && cp target/dist/risha bin/risha
-      - run: cargo build --profile dist --features trial && cp target/dist/risha bin/risha-trial
+      - name: Build both versions, on macOS for both kinds of processors
+        run: |
+          build() {
+            local name=$1; shift
+            if [ "$RUNNER_OS" = macOS ]; then
+              for cpu in aarch64 x86_64; do cargo build --profile dist --target $cpu-apple-darwin "$@"; done
+              lipo -create -output bin/$name target/{aarch64,x86_64}-apple-darwin/dist/risha
+            else
+              cargo build --profile dist "$@"
+              cp target/dist/risha bin/$name
+            fi
+          }
+          if [ "$RUNNER_OS" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
+          build risha
+          build risha-trial --features trial
       - name: Pack for Windows and check in the real engine
         if: runner.os == 'Windows'
         run: |
           cp bin/risha.exe files/Risha-windows-x64.exe
           cp bin/risha-trial.exe files/Risha-Trial-windows-x64.exe
+          # Not e2e.mjs: everything runs as administrator here, and there the engine leaves out the debugging port it needs.
           node tools/smoke.mjs files/Risha-Trial-windows-x64.exe
           node tools/smoke.mjs files/Risha-windows-x64.exe --again
-      - name: Why the full check cannot reach the engine here
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          whoami /groups | Select-String 'Label'
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
-          $app = Start-Process files/Risha-Trial-windows-x64.exe -PassThru
-          Start-Sleep 20
-          Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 2 -ExpandProperty CommandLine
-          curl.exe -s -m 5 http://127.0.0.1:9333/json/version
-          Stop-Process -Id $app.Id
       - name: Pack for macOS and check in the real engine
         if: runner.os == 'macOS'
         run: |
           sh tools/macos.sh bin/risha out/Risha.app
           sh tools/macos.sh bin/risha-trial "out/Risha Trial.app"
-          ditto -c -k out files/Risha-macos-arm64.zip
+          ditto -c -k out files/Risha-macos.zip
           node tools/smoke.mjs "out/Risha Trial.app/Contents/MacOS/risha" pictures "screencapture -x"
           node tools/smoke.mjs "out/Risha.app/Contents/MacOS/risha" --again
       - name: Pack for Linux and check in the real engine
         if: runner.os == 'Linux'
+        # GTK asks the desktop for a session manager and waits 25 seconds when a machine has a bus but no desktop.
+        env:
+          DBUS_SESSION_BUS_ADDRESS: "disabled:"
         run: |
           tar -czf files/Risha-linux-x64.tar.gz -C bin risha risha-trial -C .. LICENSE THIRD-PARTY.md
           xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha-trial pictures "import -window root"
-          xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha --again || { find ~ -path '*rules*' -newer bin/risha -type f -printf '%TT %s %p\n' 2>/dev/null | head -20; exit 1; }
+          xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha --again
       - uses: actions/upload-artifact@v4
         if: always()
         with:

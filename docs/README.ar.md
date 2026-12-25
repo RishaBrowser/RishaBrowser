@@ -60,7 +60,7 @@
 | النظام | الملفات | الحالة |
 |---|---|---|
 | Windows 10 / 11 (x64) | [`Risha-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-windows-x64.exe) · [`Risha-Trial-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-Trial-windows-x64.exe) | مجرّب |
-| macOS (Apple Silicon) | [`Risha-macos-arm64.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos-arm64.zip) | ينبني ويشتغل في فحص آلي، وما استخدمه شخص للحين |
+| macOS (Apple Silicon, Intel) | [`Risha-macos.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos.zip) | ينبني ويشتغل في فحص آلي، وما استخدمه شخص للحين |
 | Linux (x64) | [`Risha-linux-x64.tar.gz`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-linux-x64.tar.gz) | ينبني ويشتغل في فحص آلي، وما استخدمه شخص للحين |
 
 الملفات ما عليها توقيع مدفوع، فـ Windows SmartScreen وmacOS بيسألونك قبل أول تشغيل. على macOS اسمح له من *إعدادات النظام ← الخصوصية والأمان*. وعلى Linux تحتاج WebKitGTK 4.1.
@@ -72,6 +72,7 @@
 - المتصفح جديد. خلّ البنك وحساباتك المهمة على المتصفح اللي تثق فيه.
 - جلسات الدخول المفتوحة (الكوكيز) ما تنتقل من المتصفحات الثانية.
 - الإضافات ما تتحدث لحالها. على macOS تحتاج إصدار 15.4 أو أحدث، وعلى Linux يشتغل منها الجزء اللي يغيّر الصفحات بس.
+- أول تشغيل على macOS وLinux يجهّز قوائم الحجب، فأول صفحة تنتظر كم ثانية. ونسخة التجربة ما تحفظ شي، فيصير معها كل مرة.
 - النافذة والتبويبات والحجب مكتوبة بـ Rust. أما محرك الصفحات وJavaScript فهو حق نظامك.
 
 <p align="center"><img src="images/line-pearl.webp" width="100%" alt=""></p>

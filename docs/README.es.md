@@ -58,7 +58,7 @@ Cuatro sitios abiertos (Wikipedia, The Verge, YouTube, CNN), el mismo equipo y u
 | Sistema | Archivos | Estado |
 |---|---|---|
 | Windows 10 / 11 (x64) | [`Risha-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-windows-x64.exe) · [`Risha-Trial-windows-x64.exe`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-Trial-windows-x64.exe) | Probado |
-| macOS (Apple Silicon) | [`Risha-macos-arm64.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos-arm64.zip) | Se compila y arranca en una prueba automática; aún no lo ha usado una persona |
+| macOS (Apple Silicon, Intel) | [`Risha-macos.zip`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-macos.zip) | Se compila y arranca en una prueba automática; aún no lo ha usado una persona |
 | Linux (x64) | [`Risha-linux-x64.tar.gz`](https://github.com/RishaBrowser/RishaBrowser/releases/latest/download/Risha-linux-x64.tar.gz) | Se compila y arranca en una prueba automática; aún no lo ha usado una persona |
 
 Los archivos no llevan una firma de pago, así que Windows SmartScreen y macOS preguntarán antes del primer inicio. En macOS, permítelo en *Ajustes del Sistema → Privacidad y seguridad*. En Linux necesitas WebKitGTK 4.1.
@@ -70,6 +70,7 @@ Los archivos no llevan una firma de pago, así que Windows SmartScreen y macOS p
 - Es joven. Deja el banco y tus cuentas más importantes en el navegador en el que ya confías.
 - Las sesiones abiertas (cookies) no se traen de otros navegadores.
 - Las extensiones no se actualizan solas. En macOS necesitan la versión 15.4 o posterior, y en Linux solo funciona la parte que modifica las páginas.
+- En macOS y Linux, el primer arranque prepara las listas de bloqueo, así que la primera página espera unos segundos. La versión de prueba no guarda nada, por lo que allí ocurre en cada arranque.
 - La ventana, las pestañas y el bloqueo son Rust. El motor de las páginas y su JavaScript son los de tu sistema.
 
 <p align="center"><img src="images/line-pearl.webp" width="100%" alt=""></p>
