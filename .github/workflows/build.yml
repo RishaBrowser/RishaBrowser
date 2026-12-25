@@ -32,7 +32,20 @@ jobs:
         run: |
           cp bin/risha.exe files/Risha-windows-x64.exe
           cp bin/risha-trial.exe files/Risha-Trial-windows-x64.exe
-          node tools/e2e.mjs files/Risha-Trial-windows-x64.exe pictures
+          node tools/smoke.mjs files/Risha-Trial-windows-x64.exe
+          node tools/smoke.mjs files/Risha-windows-x64.exe --again
+      - name: Why the full check cannot reach the engine here
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          whoami /groups | Select-String 'Label'
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+          $app = Start-Process files/Risha-Trial-windows-x64.exe -PassThru
+          Start-Sleep 20
+          Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 2 -ExpandProperty CommandLine
+          curl.exe -s -m 5 http://127.0.0.1:9333/json/version
+          Stop-Process -Id $app.Id
       - name: Pack for macOS and check in the real engine
         if: runner.os == 'macOS'
         run: |
@@ -46,7 +59,7 @@ jobs:
         run: |
           tar -czf files/Risha-linux-x64.tar.gz -C bin risha risha-trial -C .. LICENSE THIRD-PARTY.md
           xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha-trial pictures "import -window root"
-          xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha --again
+          xvfb-run -a -s "-screen 0 1280x860x24" node tools/smoke.mjs bin/risha --again || { find ~ -path '*rules*' -newer bin/risha -type f -printf '%TT %s %p\n' 2>/dev/null | head -20; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

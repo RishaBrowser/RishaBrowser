@@ -33,7 +33,8 @@ struct Loaded {
 thread_local!(static LOADED: RefCell<Loaded> = RefCell::default());
 
 /// Gets the saved lists ready, or the built-in ones. Pages wait for this before their first load.
-/// Compiling takes many seconds, so the result is kept and only made again when its list has changed.
+/// Compiling takes many seconds, so the result is kept: only the very first start waits for it. When a list
+/// has been updated since, the start uses the kept one and swaps the new one in once it is compiled.
 pub fn prepare(data: &Path, report: impl Fn(String) + Clone + 'static) {
     LOADED.with_borrow_mut(|l| l.pending += LISTS.len());
     for (i, (name, built_in)) in LISTS.into_iter().enumerate() {
@@ -45,7 +46,7 @@ pub fn prepare(data: &Path, report: impl Fn(String) + Clone + 'static) {
         let folder = data.join("rules");
         let _ = fs::create_dir_all(&folder);
         let made_from = folder.join(format!("{name}.made-from"));
-        let kept = fs::read_to_string(&made_from).is_ok_and(|h| h == hash);
+        let current = fs::read_to_string(&made_from).is_ok_and(|h| h == hash);
         let ready = Rc::new(move |result: Result<Rules, String>| {
             let waiting = LOADED.with_borrow_mut(|l| {
                 match result {
@@ -57,21 +58,27 @@ pub fn prepare(data: &Path, report: impl Fn(String) + Clone + 'static) {
             });
             waiting.into_iter().for_each(|load| load());
         });
-        let (done, place) = (ready.clone(), folder.clone());
-        let make = move || {
-            let (done, made_from, hash) = (done.clone(), made_from.clone(), hash.clone());
-            platform::rules(&place, name, Some(&list), move |result| {
-                if result.is_ok() {
+        let place = folder.clone();
+        platform::rules(&folder, name, None, move |kept| {
+            let usable = kept.is_ok();
+            if usable {
+                ready(kept);
+                if current {
+                    return;
+                }
+            }
+            let (ready, made_from, hash) = (ready.clone(), made_from.clone(), hash.clone());
+            platform::rules(&place, name, Some(&list), move |new| {
+                if new.is_ok() {
                     let _ = fs::write(&made_from, &hash);
                 }
-                done(result);
+                match new {
+                    Ok(rules) if usable => LOADED.with_borrow_mut(|l| l.rules[i] = Some(rules)),
+                    Err(_) if usable => {}
+                    new => ready(new),
+                }
             });
-        };
-        if kept {
-            platform::rules(&folder, name, None, move |result| if result.is_ok() { ready(result) } else { make() });
-        } else {
-            make();
-        }
+        });
     }
 }
 
